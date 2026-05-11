@@ -1,65 +1,207 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useRef } from "react";
 
 export default function Home() {
+  const [image, setImage] = useState<string | null>(null);
+  const [width, setWidth] = useState("");
+  const [height, setHeight] = useState("");
+  const [resizedImage, setResizedImage] = useState<string | null>(null);
+
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  const handleImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      setImage(reader.result as string);
+      setResizedImage(null);
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  const resizeImage = () => {
+    if (!image || !imgRef.current) return;
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) return;
+
+    const img = imgRef.current;
+
+    let newWidth = Number(width);
+    let newHeight = Number(height);
+
+    // Maintain aspect ratio if one field is empty
+    if (newWidth && !newHeight) {
+      newHeight = (img.height / img.width) * newWidth;
+    }
+
+    if (newHeight && !newWidth) {
+      newWidth = (img.width / img.height) * newHeight;
+    }
+
+    canvas.width = newWidth;
+    canvas.height = newHeight;
+
+    ctx.drawImage(img, 0, 0, newWidth, newHeight);
+
+    const resizedDataUrl = canvas.toDataURL("image/png");
+
+    setResizedImage(resizedDataUrl);
+  };
+
+  const downloadImage = () => {
+    if (!resizedImage) return;
+
+    const link = document.createElement("a");
+    link.href = resizedImage;
+    link.download = "resized-image.png";
+    link.click();
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        background: "#111",
+        color: "#fff",
+        padding: "20px",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "500px",
+          background: "#1e1e1e",
+          padding: "24px",
+          borderRadius: "16px",
+        }}
+      >
+        <h1
+          style={{
+            fontSize: "28px",
+            marginBottom: "20px",
+            fontWeight: "bold",
+          }}
+        >
+          Image Resizer
+        </h1>
+
+        <input
+          type="file"
+          accept="image/*"
+          onChange={handleImageUpload}
+          style={{ marginBottom: "20px" }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        {image && (
+          <>
+            <img
+              ref={imgRef}
+              src={image}
+              alt="Preview"
+              style={{
+                width: "100%",
+                borderRadius: "10px",
+                marginBottom: "20px",
+              }}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+            <div
+              style={{
+                display: "flex",
+                gap: "10px",
+                marginBottom: "20px",
+              }}
+            >
+              <input
+                type="number"
+                placeholder="Width"
+                value={width}
+                onChange={(e) => setWidth(e.target.value)}
+                style={{
+                  flex: 1,
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: "none",
+                }}
+              />
+
+              <input
+                type="number"
+                placeholder="Height"
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
+                style={{
+                  flex: 1,
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: "none",
+                }}
+              />
+            </div>
+
+            <button
+              onClick={resizeImage}
+              style={{
+                width: "100%",
+                padding: "14px",
+                borderRadius: "10px",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: "bold",
+                marginBottom: "20px",
+              }}
+            >
+              Resize Image
+            </button>
+          </>
+        )}
+
+        {resizedImage && (
+          <>
+            <h2 style={{ marginBottom: "10px" }}>
+              Resized Image
+            </h2>
+
+            <img
+              src={resizedImage}
+              alt="Resized"
+              style={{
+                width: "100%",
+                borderRadius: "10px",
+                marginBottom: "20px",
+              }}
+            />
+
+            <button
+              onClick={downloadImage}
+              style={{
+                width: "100%",
+                padding: "14px",
+                borderRadius: "10px",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: "bold",
+              }}
+            >
+              Download Image
+            </button>
+          </>
+        )}
+      </div>
+    </main>
   );
 }
